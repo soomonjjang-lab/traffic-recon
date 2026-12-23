@@ -7,6 +7,7 @@
 
   const NV = window.__TR;
   if (!NV) return;
+  const toast = NV.toast;
 
   const EVENT_RADIUS = 300;   // 돌발(사고·고장·공사 등) 교차 반경 m
   const CONG_RADIUS = 180;    // 정체·서행 링크 교차 반경 m
