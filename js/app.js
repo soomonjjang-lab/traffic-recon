@@ -233,8 +233,11 @@
     if (!state.data) return;
     const ageMin = Math.max(0, Math.round((Date.now() - state.data.generatedAtMs) / 60000));
     const el = document.getElementById('dataTime');
-    el.textContent = '수집 ' + fmtTime(state.data.generatedAtMs) + ' KST' + (ageMin >= 1 ? ' · ' + ageMin + '분 전' : '');
+    const txt = '수집 ' + fmtTime(state.data.generatedAtMs) + ' KST' + (ageMin >= 1 ? ' · ' + ageMin + '분 전' : '');
+    el.textContent = txt;
     el.classList.toggle('warn', ageMin > 20);
+    const ft = document.getElementById('footTime');
+    if (ft) ft.textContent = txt + ' · ';
   }
 
   function tickClock() {
@@ -586,7 +589,8 @@
         if (!loadedOnce) {
           loadedOnce = true;
           fitNation();
-          document.getElementById('loading').classList.add('hide');
+          const ld = document.getElementById('loading');
+          if (ld) { ld.classList.add('hide'); setTimeout(function () { if (ld.parentNode) ld.parentNode.removeChild(ld); }, 450); }
           tickClock();
           applyDeepLink();
         } else {

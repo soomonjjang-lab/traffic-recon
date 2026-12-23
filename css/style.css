@@ -299,7 +299,8 @@ button { font-family: inherit; }
   .country em { display: none; }
   .clock b { font-size: 14px; }
   .top-live { gap: 6px; }
-  .data-time { font-size: 9.5px; }
+  .data-time { display: none; }
+  .topbar { overflow: hidden; }
   .counters-wrap, .chips-wrap { padding: 0 8px; }
   .stat { font-size: 10.5px; padding: 3px 7px; gap: 4px; }
   .stat b { font-size: 11.5px; }
