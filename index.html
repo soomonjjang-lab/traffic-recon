@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#070b0e" />
+<title>TRAFFIC RECON · 실시간 교통 감시</title>
+<link rel="stylesheet" href="vendor/leaflet.css" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="map" aria-label="실시간 교통 지도"></div>
+<div class="map-shade"></div>
+<div class="map-grid"></div>
+
+<div class="hud-top" id="hudTop">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><span>!</span></div>
+      <div class="brand-text"><b>TRAFFIC RECON</b><small>실시간 교통 감시</small></div>
+    </div>
+    <div class="top-mid">
+      <span class="country">대한민국 <em>REPUBLIC OF KOREA</em></span>
+      <span class="clock"><b id="clock">--:--:--</b><small>KST</small></span>
+    </div>
+    <div class="top-live">
+      <span class="live-pill"><i class="live-dot"></i>LIVE</span>
+      <span class="data-time" id="dataTime">수집 --:--</span>
+    </div>
+  </header>
+  <div class="counters-wrap"><div class="counters" id="counters"></div></div>
+  <nav class="chips-wrap" aria-label="알림 필터"><div class="chips" id="chips"></div></nav>
+</div>
+
+<div class="legend" id="legend">
+  <div class="lg-row"><i style="background:#ff1f1f"></i>사고 · 빠른 펄스</div>
+  <div class="lg-row"><i style="background:#ff3b30"></i>고장차</div>
+  <div class="lg-row"><i style="background:#ff5a2e"></i>낙하물·장애물</div>
+  <div class="lg-row"><i style="background:#ff5722"></i>정체 · 속도 40%↓</div>
+  <div class="lg-row"><i style="background:#ffb300"></i>서행 · 속도 40~80%</div>
+  <div class="lg-row"><i style="background:#ffc53d"></i>공사·작업</div>
+  <div class="lg-row"><i style="background:#4aa8ff"></i>기상</div>
+  <div class="lg-row"><i style="background:#4fd8ff"></i>CCTV · 줌인 시</div>
+</div>
+
+<aside class="feed" id="feed" aria-label="실시간 알림 목록">
+  <div class="feed-head">
+    <div class="feed-title"><span class="siren">!</span> 실시간 알림 <span class="feed-count" id="feedCount"></span></div>
+    <button id="feedToggle" class="mini-btn" type="button">접기</button>
+  </div>
+  <div class="feed-list" id="feedList"></div>
+  <div class="feed-foot" id="feedFoot">출처 · 국토교통부 국가교통정보센터 · 한국도로공사 · Esri World Imagery</div>
+</aside>
+
+<aside class="detail hidden" id="detail" aria-live="polite">
+  <div class="detail-top">
+    <span class="badge" id="dBadge">사고</span>
+    <span class="detail-time" id="dTime"></span>
+    <button class="close-btn" id="dClose" type="button" aria-label="닫기">✕</button>
+  </div>
+  <div class="detail-body" id="dBody"></div>
+  <div class="video-box hidden" id="videoBox">
+    <div class="video-head">
+      <span class="vname"></span>
+      <span class="vstatus"></span>
+    </div>
+    <div class="video-frame">
+      <video id="cctvVideo" muted playsinline controls></video>
+      <div class="video-overlay"><span class="rec"></span> CAM FEED</div>
+    </div>
+    <div class="video-foot">
+      <span class="vnote">실시간 HLS · 2분 인증 자동 갱신</span>
+      <button class="mini-btn" id="vRetry" type="button">다시 연결</button>
+      <a class="mini-btn" href="https://www.its.go.kr/map/main" target="_blank" rel="noopener">ITS 지도</a>
+    </div>
+  </div>
+</aside>
+
+<div class="credit">국토교통부 국가교통정보센터 · 한국도로공사 실시간 데이터 · Esri World Imagery</div>
+
+<div class="loading" id="loading"><div class="loader"></div><p>실시간 교통 데이터 연결 중…</p></div>
+<div class="toast" id="toast"></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/hls.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
