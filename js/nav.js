@@ -594,7 +594,7 @@
     if (isShort && !isRec && rt.analysis.score > 0) tags += '<span class="rtag warn">주의</span>';
     if (rt.via) tags += '<span class="rtag via">우회 경유</span>';
 
-    const lineCls = isRec ? 'rec' : ((isShort && rt.analysis.score > 0) ? 'caution' : 'alt');
+    const lineCls = isRec ? 'rec' : (rt.analysis.score > 0 ? 'caution' : 'alt');
 
     let hitsHtml = '';
     if (isSel) {
@@ -698,7 +698,7 @@
     if (isRec) {
       return { color: '#12e8a5', dash: null, opacity: isSel ? 1 : 0.82, weight: isSel ? 7 : 5.5, casing: isSel ? 1 : 0.7 };
     }
-    if (isShort && rt.analysis.score > 0) {
+    if (rt.analysis.score > 0) {
       const serious = (rt.analysis.counts.accident || rt.analysis.counts.breakdown || rt.analysis.counts.disaster);
       return { color: serious ? '#ff3b2f' : '#ff7a1a', dash: '12 9', opacity: isSel ? 1 : 0.85, weight: isSel ? 6 : 4.5, casing: isSel ? 1 : 0.6 };
     }
