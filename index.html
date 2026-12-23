@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#070b0e" />
 <title>TRAFFIC RECON · 실시간 교통 감시</title>
 <link rel="stylesheet" href="vendor/leaflet.css" />
-<link rel="stylesheet" href="css/style.css?v=6" />
+<link rel="stylesheet" href="css/style.css?v=7" />
 </head>
 <body>
 <div id="map" aria-label="실시간 교통 지도"></div>
@@ -24,6 +24,7 @@
       <span class="clock"><b id="clock">--:--:--</b><small>KST</small></span>
     </div>
     <div class="top-live">
+      <button id="navToggle" class="nav-btn" type="button" aria-expanded="false" aria-controls="navPanel"><span class="nav-dot"></span>길찾기</button>
       <span class="live-pill"><i class="live-dot"></i>LIVE</span>
       <span class="data-time" id="dataTime">수집 --:--</span>
     </div>
@@ -50,6 +51,61 @@
   </div>
   <div class="feed-list" id="feedList"></div>
   <div class="feed-foot" id="feedFoot"><span id="footTime"></span>출처 · 국토교통부 국가교통정보센터 · 한국도로공사 · Esri World Imagery</div>
+</aside>
+
+<aside class="nav-panel hidden" id="navPanel" aria-label="최단경로·사고 우회 길찾기">
+  <div class="nav-head">
+    <div class="nav-title"><span class="nav-tag">NAV</span> 최단경로 · 사고 우회</div>
+    <button class="close-btn" id="navClose" type="button" aria-label="닫기">✕</button>
+  </div>
+  <div class="nav-body">
+    <div class="nav-fields">
+      <div class="nfield" data-field="origin">
+        <span class="nfield-dot origin" aria-hidden="true"></span>
+        <input id="inpOrigin" type="text" placeholder="출발지 (예: 강남역)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="출발지" />
+        <button class="nfield-btn" id="btnOriginSearch" type="button">검색</button>
+      </div>
+      <div class="nfield" data-field="dest">
+        <span class="nfield-dot dest" aria-hidden="true"></span>
+        <input id="inpDest" type="text" placeholder="도착지 (예: 수원역)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="도착지" />
+        <button class="nfield-btn" id="btnDestSearch" type="button">검색</button>
+      </div>
+      <button class="swap-btn" id="btnSwap" type="button" aria-label="출발·도착 맞바꾸기" title="출발 ↔ 도착">⇅</button>
+    </div>
+    <div class="nres hidden" id="searchResults"></div>
+    <div class="nav-quick-btns">
+      <button class="gps-btn" id="btnGps" type="button">📍 현재 위치로 출발</button>
+      <button class="follow-btn" id="btnFollow" type="button">◎ 내 위치 따라가기</button>
+    </div>
+    <div class="quick-head"><span>빠른 선택</span>
+      <div class="quick-target" role="group" aria-label="빠른 선택 대상">
+        <button class="qt-btn" type="button" data-t="origin">출발</button>
+        <button class="qt-btn on" type="button" data-t="dest">도착</button>
+      </div>
+    </div>
+    <div class="quick-chips" id="quickChips"></div>
+    <button class="nav-go" id="btnCalc" type="button">경로 계산</button>
+    <div class="nav-mode" id="navMode" role="group" aria-label="경로 기준">
+      <button type="button" data-m="dist" class="on">최단거리</button>
+      <button type="button" data-m="time">최단시간</button>
+      <button type="button" data-m="clean">사고·정체 최소</button>
+    </div>
+    <div class="nav-summary hidden" id="navSummary"></div>
+    <div id="routeCards"></div>
+    <div class="route-detail hidden" id="routeDetail">
+      <div class="steps-head" id="stepHead">단계 안내</div>
+      <ol class="steps" id="routeSteps"></ol>
+    </div>
+    <div class="ext-nav hidden" id="extNav">
+      <div class="ext-head">외부 내비 앱으로 바로 열기 <small id="extRoute"></small></div>
+      <div class="ext-btns">
+        <a class="ext-link naver" id="lnkNaver" href="#" target="_blank" rel="noopener">N 네이버지도</a>
+        <a class="ext-link kakao" id="lnkKakao" href="#" target="_blank" rel="noopener">K 카카오맵</a>
+        <a class="ext-link tmap" id="lnkTmap" href="#" target="_blank" rel="noopener">T 티맵</a>
+      </div>
+    </div>
+    <div class="nav-note">OSRM 무료 경로의 예상 시간은 실시간 교통 속도를 반영하지 않은 기준입니다. 사고·고장·정체·서행 겹침 건수는 실제 <b>data/live.json</b> 실시간 데이터와 경로 선을 교차 비교한 결과이며, 꾸며낸 정보가 아닙니다.</div>
+  </div>
 </aside>
 
 <aside class="detail hidden" id="detail" aria-live="polite">
@@ -83,6 +139,7 @@
 
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/hls.min.js"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/app.js?v=7"></script>
+<script src="js/nav.js?v=7"></script>
 </body>
 </html>

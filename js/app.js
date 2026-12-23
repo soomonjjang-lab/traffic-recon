@@ -61,6 +61,11 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
   }
+  function fireHook(name) {
+    const hooks = window.__TR && window.__TR.hooks && window.__TR.hooks[name];
+    if (!hooks) return;
+    hooks.forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
+  }
 
   /* ---------- map ---------- */
   const map = L.map('map', {
@@ -177,6 +182,7 @@
     renderChips();
     markSelected();
     refreshCctvDots();
+    fireHook('render');
   }
 
   /* ---------- HUD ---------- */
@@ -377,7 +383,11 @@
   function markSelected() {
     state.markerMap.forEach(function (mk, id) {
       const el = mk.getElement();
-      if (el) el.classList.toggle('selected', id === state.selectedId);
+      if (el) {
+        el.classList.toggle('selected', id === state.selectedId);
+        const pm = el.querySelector('.pm');
+        if (pm) pm.classList.toggle('selected', id === state.selectedId);
+      }
     });
   }
 
@@ -597,6 +607,7 @@
         } else {
           toast('새로운 교통 데이터로 갱신되었습니다 (' + fmtTime(d.generatedAtMs) + ' KST)');
         }
+        fireHook('data');
       }
     } catch (e) {
       if (!loadedOnce) {
@@ -634,6 +645,20 @@
     feed.classList.toggle('collapsed');
     this.textContent = feed.classList.contains('collapsed') ? '펼치기' : '접기';
   });
+
+  /* ---------- public API for the nav module ---------- */
+  const api = {
+    map: map,
+    state: state,
+    selectItem: selectItem,
+    playCctv: playCctv,
+    toast: toast,
+    render: render,
+    setFilter: function (f) { state.filter = f; render(); },
+    hooks: { render: [], data: [] },
+    on: function (name, fn) { (api.hooks[name] || (api.hooks[name] = [])).push(fn); }
+  };
+  window.__TR = api;
 
   setInterval(tickClock, 1000);
   setInterval(loadData, 60000);
