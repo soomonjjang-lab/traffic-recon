@@ -780,7 +780,11 @@
     const css = getComputedStyle(document.documentElement);
     const hudH = parseInt(css.getPropertyValue('--hud-h'), 10) || (mobile ? 150 : 132);
     if (mobile) {
-      const bottomPad = Math.min(Math.round(window.innerHeight * 0.54), 520);
+      let bottomPad = Math.round(window.innerHeight * 0.5);
+      if (dom.panel && !dom.panel.classList.contains('hidden')) {
+        const pr = dom.panel.getBoundingClientRect();
+        if (pr.height > 0 && pr.top > 0) bottomPad = Math.max(90, Math.round(window.innerHeight - pr.top + 12));
+      }
       map.fitBounds(bounds, { paddingTopLeft: [18, hudH + 14], paddingBottomRight: [18, bottomPad], maxZoom: 13.5 });
     } else {
       const detailOpen = !document.getElementById('detail').classList.contains('hidden');

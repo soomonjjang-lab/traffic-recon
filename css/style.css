@@ -495,7 +495,7 @@ body.nav-open .feed { display: none; }
   .nav-btn { font-size: 10.5px; padding: 4px 8px; }
   .nav-panel {
     left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-width: none;
-    max-height: min(68vh, calc(100vh - var(--hud-h, 150px) - 16px)); border-radius: 12px;
+    max-height: min(60vh, calc(100vh - var(--hud-h, 150px) - 16px)); border-radius: 12px;
   }
   body.detail-open .nav-panel { display: none; }
   .nav-body { padding: 9px 9px 11px; }
