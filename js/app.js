@@ -443,6 +443,7 @@
     const token = ++playToken;
     currentCctv = cctv;
     videoBox.classList.remove('hidden');
+    try { videoBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
     vName.textContent = (cctv.name || 'CCTV') + (cctv.distKm ? ' · ' + Number(cctv.distKm).toFixed(2) + ' km' : '');
     setVStatus('connecting', '연결 중…');
     videoEl.muted = true;
