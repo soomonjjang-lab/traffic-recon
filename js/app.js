@@ -588,6 +588,7 @@
           fitNation();
           document.getElementById('loading').classList.add('hide');
           tickClock();
+          applyDeepLink();
         } else {
           toast('새로운 교통 데이터로 갱신되었습니다 (' + fmtTime(d.generatedAtMs) + ' KST)');
         }
@@ -595,6 +596,30 @@
     } catch (e) {
       if (!loadedOnce) {
         document.getElementById('loading').innerHTML = '<p style="color:#ff8d84;padding:0 24px;text-align:center">실시간 데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</p>';
+      }
+    }
+  }
+
+  /* ---------- deep link (?filter=asan&sel=accident&cctv=1) ---------- */
+  function applyDeepLink() {
+    const q = new URLSearchParams(location.search);
+    const f = q.get('filter');
+    if (f && ['all', 'event', 'jam', 'slow', 'asan', 'metro'].indexOf(f) >= 0) {
+      state.filter = f;
+      render();
+    }
+    const sel = q.get('sel');
+    if (sel) {
+      let it = null;
+      if (sel === 'first') it = state.filtered[0];
+      else if (sel === 'accident') it = state.filtered.find(function (i) { return i.kind === 'event' && i.raw.category === 'accident'; });
+      else if (/^\d+$/.test(sel)) it = state.filtered[Number(sel)];
+      else it = state.filtered.find(function (i) { return i.id === sel; });
+      if (it) {
+        selectItem(it, { fly: true });
+        if (q.get('cctv') === '1' && it.cctvs && it.cctvs.length) {
+          setTimeout(function () { playCctv(it.cctvs[0]); }, 900);
+        }
       }
     }
   }

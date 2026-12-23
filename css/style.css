@@ -24,7 +24,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 button { font-family: inherit; }
 
 #map { position: fixed; inset: 0; z-index: 0; background: #0a1116; }
-.leaflet-tile-pane { filter: brightness(.52) contrast(1.2) saturate(.5) sepia(.04); }
+.leaflet-tile-pane { filter: brightness(.6) contrast(1.16) saturate(.55) sepia(.04); }
 
 .map-shade {
   position: fixed; inset: 0; z-index: 500; pointer-events: none;
@@ -313,7 +313,7 @@ button { font-family: inherit; }
     border-radius: 12px;
   }
   .credit { display: none; }
-  .leaflet-bottom.leaflet-right { bottom: 4px; right: 2px; }
+  .leaflet-bottom.leaflet-right { bottom: auto; top: calc(var(--hud-h, 150px) + 8px); right: 2px; }
   .leaflet-control-zoom a { width: 30px; height: 30px; line-height: 30px; font-size: 16px; }
 }
 
