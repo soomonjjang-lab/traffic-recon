@@ -518,6 +518,7 @@
       if (NV.state.filter !== 'all') NV.setFilter('all');
       state.pendingAutoCalc = false;
       renderRoutes();
+      revealResultTop();
       const sel = getSelectedRoute();
       if (sel) fitRoute(sel);
       if (state.recommendedId && state.recommendedId !== state.shortestId) {
@@ -644,6 +645,18 @@
     renderDetail(sel);
     drawRoutes();
     applyHitHighlights();
+  }
+
+  /* 경로 조회 직후: 경로 요약 + 그 바로 아래 외부 내비 탭 바가 패널 안에 바로 보이도록 스크롤을 맞춘다 */
+  function revealResultTop() {
+    const body = dom.panel ? dom.panel.querySelector('.nav-body') : null;
+    if (!body || !dom.navSummary || dom.navSummary.classList.contains('hidden')) return;
+    requestAnimationFrame(function () {
+      const br = body.getBoundingClientRect();
+      const sr = dom.navSummary.getBoundingClientRect();
+      const delta = Math.round(sr.top - br.top - 4);
+      if (Math.abs(delta) > 2) body.scrollTop += delta;
+    });
   }
 
   /* ---------- steps & detail ---------- */

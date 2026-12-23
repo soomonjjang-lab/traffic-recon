@@ -25,11 +25,18 @@
   const JAM  = { label: '정체', css: 'jam',  color: '#ff5722', prio: 4.5, glyph: '정', pulse: true,  size: 38, z: 880 };
   const SLOW = { label: '서행', css: 'slow', color: '#ffb300', prio: 8.5, glyph: '서', pulse: false, size: 22, z: 600 };
 
+  // 사고·혼잡 CCTV 필터: 실제 사고·고장·낙하물·정체·서행 위치 반경 2km 안의 가장 가까운 1~2대만
+  const REL_EVENT_CATS = { accident: 1, breakdown: 1, obstacle: 1, disaster: 1, congestion: 1 };
+  const CCTV_RADIUS_M = 2000;
+  const CCTV_PER_LOCATION = 2;
+
   const state = {
     data: null,
     items: [],
     filtered: [],
     filter: 'all',
+    cctvMode: 'relevant',
+    relevantCctv: { byId: new Map(), groups: [] },
     selectedId: null,
     markerMap: new Map(),
     currentCctvs: []
@@ -65,6 +72,13 @@
     const hooks = window.__TR && window.__TR.hooks && window.__TR.hooks[name];
     if (!hooks) return;
     hooks.forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
+  }
+  function haversineM(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const p1 = lat1 * Math.PI / 180, p2 = lat2 * Math.PI / 180;
+    const dp = p2 - p1, dl = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+    return 2 * R * Math.asin(Math.sqrt(a));
   }
 
   /* ---------- map ---------- */
@@ -166,20 +180,51 @@
     lineLayer.addLayer(line);
   }
 
+  function computeRelevantCctv(items) {
+    const byId = new Map();
+    const groups = [];
+    const all = (state.data && state.data.cctv) || [];
+    items.forEach(function (it) {
+      if (!it || !it.raw) return;
+      if (it.kind === 'event') {
+        if (!REL_EVENT_CATS[it.raw.category]) return;
+      } else if (it.kind !== 'congestion') {
+        return;
+      }
+      const near = [];
+      for (let i = 0; i < all.length; i++) {
+        const d = haversineM(it.y, it.x, all[i].y, all[i].x);
+        if (d <= CCTV_RADIUS_M) near.push({ c: all[i], d: d });
+      }
+      near.sort(function (a, b) { return a.d - b.d; });
+      const picked = near.slice(0, CCTV_PER_LOCATION);
+      if (!picked.length) return;
+      const cs = picked.map(function (x) {
+        return Object.assign({}, x.c, { distKm: Number((x.d / 1000).toFixed(2)), _nearM: x.d });
+      });
+      groups.push({ item: it, cctvs: cs });
+      cs.forEach(function (c) { if (!byId.has(c.cctvId)) byId.set(c.cctvId, c); });
+    });
+    return { byId: byId, groups: groups };
+  }
+
   function render() {
     markerLayer.clearLayers();
     lineLayer.clearLayers();
     state.markerMap = new Map();
     const items = state.items.filter(function (it) { return matchFilter(it, state.filter); });
     state.filtered = items;
+    state.relevantCctv = computeRelevantCctv(items);
     items.forEach(function (it) {
       if (it.kind === 'congestion') addLine(it);
       const mk = makeMarker(it);
       markerLayer.addLayer(mk);
       state.markerMap.set(it.id, mk);
     });
+    renderCounters();
     renderFeed();
     renderChips();
+    renderCctvMode();
     markSelected();
     refreshCctvDots();
     fireHook('render');
@@ -187,7 +232,11 @@
 
   /* ---------- HUD ---------- */
   function renderCounters() {
+    if (!state.data) return;
     const S = state.data.stats;
+    const relCount = state.relevantCctv && state.relevantCctv.byId ? state.relevantCctv.byId.size : 0;
+    const cctvLabel = state.cctvMode === 'relevant' ? '근처 CCTV' : 'CCTV';
+    const cctvVal = state.cctvMode === 'relevant' ? relCount : S.cctv.unique;
     const defs = [
       { c: '#ff1f1f', label: '사고', v: S.events.accident, cls: 'accident' },
       { c: '#ff3b30', label: '고장차', v: S.events.breakdown },
@@ -197,7 +246,7 @@
       { c: '#ff5722', label: '정체', v: S.congestion.jam },
       { c: '#ffb300', label: '서행', v: S.congestion.slow },
       { c: '#ff9800', label: '차량증가', v: S.events.congestionEvent },
-      { c: '#4fd8ff', label: 'CCTV', v: S.cctv.unique }
+      { c: '#4fd8ff', label: cctvLabel, v: cctvVal }
     ];
     document.getElementById('counters').innerHTML = defs.map(function (d) {
       return '<span class="stat ' + (d.cls || '') + '" style="--c:' + d.c + '"><i></i>' + d.label + ' <b>' + d.v + '</b></span>';
@@ -235,6 +284,18 @@
     });
   }
 
+  function renderCctvMode() {
+    const el = document.getElementById('cctvMode');
+    if (!el) return;
+    el.querySelectorAll('.cm-btn').forEach(function (b) {
+      const on = b.dataset.cm === state.cctvMode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const cnt = document.getElementById('cmRelevantCount');
+    if (cnt) cnt.textContent = state.relevantCctv && state.relevantCctv.byId ? state.relevantCctv.byId.size : 0;
+  }
+
   function updateDataTime() {
     if (!state.data) return;
     const ageMin = Math.max(0, Math.round((Date.now() - state.data.generatedAtMs) / 60000));
@@ -259,12 +320,46 @@
     document.getElementById('feedCount').textContent = items.length + '건';
     if (!items.length) {
       list.innerHTML = '<div class="feed-empty">선택한 조건에 표시할 알림이 없습니다.</div>';
+      renderFeedCctv();
       return;
     }
     const frag = document.createDocumentFragment();
     items.forEach(function (it) { frag.appendChild(feedRow(it)); });
     list.innerHTML = '';
     list.appendChild(frag);
+    renderFeedCctv();
+  }
+
+  function renderFeedCctv() {
+    const el = document.getElementById('feedCctv');
+    if (!el || !state.data) return;
+    if (state.cctvMode !== 'relevant') {
+      el.classList.remove('hidden');
+      el.innerHTML = '<div class="fcc-head">전체 CCTV <b>' + state.data.cctv.length + '대</b><small>줌 10 이상에서 지도에 표시</small></div>';
+      return;
+    }
+    const rel = state.relevantCctv || { byId: new Map(), groups: [] };
+    let html = '<div class="fcc-head">사고·혼잡 근처 CCTV <b>' + rel.byId.size + '대</b><small>반경 2km · 위치당 최대 2대</small></div>';
+    if (!rel.groups.length) {
+      html += '<div class="feed-empty" style="padding:10px 12px">표시할 사고·혼잡 위치가 없거나 근처 CCTV가 없습니다.</div>';
+    } else {
+      rel.groups.forEach(function (g) {
+        const it = g.item;
+        const nm = it.kind === 'event'
+          ? ((it.raw.roadNm || it.raw.scope || '') + (it.raw.lcInfo ? ' ' + it.raw.lcInfo : ''))
+          : ((it.raw.routeNm || '') + ' ' + (it.raw.sctnNm || ''));
+        const names = g.cctvs.map(function (c) { return c.name || 'CCTV'; }).join(' · ');
+        const first = g.cctvs[0];
+        const dist = first && first.distKm != null ? Number(first.distKm).toFixed(1) + 'km' : '';
+        html += '<button type="button" class="fcc-item" data-item-id="' + esc(it.id) + '" style="--c:' + (it.color || '#4fd8ff') + '">' +
+          '<span class="fcc-tag">' + esc(it.label) + '</span>' +
+          '<span class="fcc-name">' + esc(nm) + ' — ' + esc(names) + '</span>' +
+          '<span class="fcc-count">' + esc(dist) + (g.cctvs.length > 1 ? ' · ' + g.cctvs.length + '대' : '') + '</span>' +
+          '</button>';
+      });
+    }
+    el.innerHTML = html;
+    el.classList.remove('hidden');
   }
 
   function feedRow(item) {
@@ -539,8 +634,34 @@
     cctvDotRaf = requestAnimationFrame(function () {
       cctvLayer.clearLayers();
       const z = map.getZoom();
-      if (z < 10) return;
       const b = map.getBounds().pad(0.05);
+
+      if (state.cctvMode === 'relevant') {
+        // 기본: 실제 사고·고장·낙하물·정체·서행 위치 반경 2km 안의 가장 가까운 1~2대만
+        if (z < 9) return;
+        const rel = state.relevantCctv && state.relevantCctv.byId ? state.relevantCctv.byId : new Map();
+        rel.forEach(function (c) {
+          if (!b.contains([c.y, c.x])) return;
+          const dot = L.circleMarker([c.y, c.x], {
+            pane: 'cctvDots',
+            radius: z >= 13 ? 5.5 : (z >= 11 ? 4.5 : 3.5),
+            color: '#8ce8ff',
+            weight: 1.5,
+            opacity: 0.95,
+            fillColor: '#4fd8ff',
+            fillOpacity: 0.85
+          });
+          dot.on('click', function (ev) {
+            L.DomEvent.stopPropagation(ev);
+            openCctvDetail(c);
+          });
+          cctvLayer.addLayer(dot);
+        });
+        return;
+      }
+
+      // 전체 CCTV 보기
+      if (z < 10) return;
       const inView = state.data.cctv.filter(function (c) { return b.contains([c.y, c.x]); }).slice(0, 600);
       inView.forEach(function (c) {
         const dot = L.circleMarker([c.y, c.x], {
@@ -619,6 +740,11 @@
   /* ---------- deep link (?filter=asan&sel=accident&cctv=1) ---------- */
   function applyDeepLink() {
     const q = new URLSearchParams(location.search);
+    const cm = q.get('cm');
+    if (cm === 'all' || cm === 'relevant') {
+      state.cctvMode = cm;
+      render();
+    }
     const f = q.get('filter');
     if (f && ['all', 'event', 'jam', 'slow', 'asan', 'metro'].indexOf(f) >= 0) {
       state.filter = f;
@@ -645,6 +771,25 @@
     feed.classList.toggle('collapsed');
     this.textContent = feed.classList.contains('collapsed') ? '펼치기' : '접기';
   });
+
+  document.getElementById('cctvMode').addEventListener('click', function (ev) {
+    const b = ev.target.closest('.cm-btn');
+    if (!b || !b.dataset.cm || b.dataset.cm === state.cctvMode) return;
+    state.cctvMode = b.dataset.cm;
+    render();
+    toast(state.cctvMode === 'relevant'
+      ? '실시간 사고·고장·낙하물·정체·서행 위치 근처(반경 2km) CCTV만 표시합니다.'
+      : '전국 CCTV 전체를 표시합니다 (줌 10 이상에서 지도에 표시).');
+  });
+
+  document.getElementById('feedCctv').addEventListener('click', function (ev) {
+    const b = ev.target.closest('.fcc-item');
+    if (!b) return;
+    const it = state.items.find(function (i) { return i.id === b.dataset.itemId; });
+    if (it) selectItem(it, { fly: true });
+  });
+
+  renderCctvMode();
 
   /* ---------- public API for the nav module ---------- */
   const api = {
